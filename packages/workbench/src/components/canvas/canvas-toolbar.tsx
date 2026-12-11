@@ -14,7 +14,7 @@ import type { CanvasSession } from "@workbench/lib/canvas/canvas-session";
 import type { CanvasViewController } from "@workbench/lib/canvas/canvas-view";
 import { setCanvasPreferences } from "@workbench/lib/canvas/canvas-view-commands";
 import { useCanvasStore } from "@workbench/stores/canvas/use-canvas-store";
-import { useThemeStore } from "@workbench/stores/use-theme-store";
+import { fixedLightTheme, useThemeStore } from "@workbench/stores/use-theme-store";
 import { AnimatedThemeToggler } from "@workbench/components/ui/animated-theme-toggler";
 import { useCanvasToolbar, type CanvasToolbarPanel } from "@workbench/components/canvas/use-canvas-toolbar";
 
@@ -85,18 +85,21 @@ export function CanvasToolbar({ session, view }: { session: CanvasSession; view:
                     style={{ left: panelX || "50%", background: theme.toolbar.panel, borderColor: theme.toolbar.border, color: theme.toolbar.item }}
                 >
                     <div className="px-1 pb-2 text-sm font-medium opacity-65">画布外观</div>
-                    <div className="px-1 pb-1.5 text-[11px] font-medium opacity-50">主题模式</div>
-                    <div className="grid grid-cols-2 gap-1 rounded-lg p-1" style={{ background: theme.toolbar.itemHover }}>
-                        <CanvasThemeButton targetTheme="light" signal={view.scope.signal}>
-                            <Sun className="size-4" />
-                            浅色
-                        </CanvasThemeButton>
-                        <CanvasThemeButton targetTheme="dark" signal={view.scope.signal}>
-                            <Moon className="size-4" />
-                            深色
-                        </CanvasThemeButton>
-                    </div>
-                    <div className="mt-3 px-1 pb-1.5 text-[11px] font-medium opacity-50">网格样式</div>
+                    {/* 整数云网页版隐藏主题切换，保留网格和图片信息设置。 */}
+                    {!fixedLightTheme && <>
+                        <div className="px-1 pb-1.5 text-[11px] font-medium opacity-50">主题模式</div>
+                        <div className="grid grid-cols-2 gap-1 rounded-lg p-1" style={{ background: theme.toolbar.itemHover }}>
+                            <CanvasThemeButton targetTheme="light" signal={view.scope.signal}>
+                                <Sun className="size-4" />
+                                浅色
+                            </CanvasThemeButton>
+                            <CanvasThemeButton targetTheme="dark" signal={view.scope.signal}>
+                                <Moon className="size-4" />
+                                深色
+                            </CanvasThemeButton>
+                        </div>
+                    </>}
+                    <div className={`${fixedLightTheme ? "" : "mt-3 "}px-1 pb-1.5 text-[11px] font-medium opacity-50`}>网格样式</div>
                     <RadioGroup.Root aria-label="网格样式" orientation="horizontal" value={project.backgroundMode} className="grid grid-cols-3 rounded-lg p-1" style={{ background: theme.toolbar.itemHover }}
                         onValueChange={(value) => { void setCanvasPreferences(session, { backgroundMode: value as CanvasBackgroundMode }).catch(failed); }}>
                         {backgroundOptions.map(({ value, label, Icon }) => <RadioGroup.Item key={value} value={value}

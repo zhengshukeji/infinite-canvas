@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" class="font-sans" data-default-theme="system">
+<html lang="zh-CN" class="font-sans" data-default-theme="system" data-fixed-theme="light">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,13 +7,18 @@
         <link rel="icon" href="/logo.svg" />
         <title>无限画布</title>
         <script>
-            var t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-            try {
-                var savedTheme = JSON.parse(localStorage.getItem("infinite-canvas-v1:theme_store") || "{}")?.state?.baseTheme;
-                if (savedTheme === "light" || savedTheme === "dark") t = savedTheme;
-            } catch (e) {}
-            document.documentElement.classList.toggle("dark", t === "dark");
-            document.documentElement.style.colorScheme = t;
+            // 整数云网页版固定浅色，保留原来的主题初始化供恢复使用。
+            if (document.documentElement.dataset.fixedTheme === "light") {
+                document.documentElement.style.colorScheme = "light";
+            } else {
+                var t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                try {
+                    var savedTheme = JSON.parse(localStorage.getItem("infinite-canvas-v1:theme_store") || "{}")?.state?.baseTheme;
+                    if (savedTheme === "light" || savedTheme === "dark") t = savedTheme;
+                } catch (e) {}
+                document.documentElement.classList.toggle("dark", t === "dark");
+                document.documentElement.style.colorScheme = t;
+            }
         </script>
     </head>
     <body class="bg-background text-foreground antialiased">

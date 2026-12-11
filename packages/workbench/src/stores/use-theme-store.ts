@@ -13,15 +13,19 @@ type ThemeStore = {
     setTheme: (theme: ThemeName) => void;
 };
 
+// 网页入口可固定浅色，本地版继续使用原有主题偏好。
+export const fixedLightTheme = typeof document !== "undefined" && document.documentElement.dataset.fixedTheme === "light";
+
 const defaultTheme: ThemePreference = typeof document !== "undefined" && document.documentElement.dataset.defaultTheme === "system"
     ? "system"
     : "dark";
 
-export const systemDarkMode = typeof window !== "undefined" && typeof window.matchMedia === "function"
+export const systemDarkMode = !fixedLightTheme && typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-color-scheme: dark)")
     : undefined;
 
 export function resolveBaseTheme(preference: ThemePreference): ThemeName {
+    if (fixedLightTheme) return "light";
     if (preference === "system") return systemDarkMode?.matches ? "dark" : "light";
     return preference;
 }

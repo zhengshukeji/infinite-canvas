@@ -14,6 +14,7 @@ import { exportAppConfig, importAppConfig } from "@workbench/services/config-fil
 import { workspaceConfigWrites } from "@workbench/stores/use-workspace-config-store";
 import { getModelConfigIssue, modelOptionLabel, useConfigStore, channelWrites } from "@workbench/stores/use-config-store";
 import { listCallScripts, useCallScriptStore } from "@workbench/stores/use-call-script-store";
+import { fixedLightTheme } from "@workbench/stores/use-theme-store";
 import { ConfigAppearance } from "./config-appearance";
 import { ConfigChannels } from "./config-channels";
 import { ConfigExternalAgent } from "./config-external-agent";
@@ -46,7 +47,8 @@ function AppConfigPanel() {
     const config = useConfigStore((state) => state.config);
     const configModel = useConfigStore((state) => state.configModel);
     usePluginStore((state) => state.revision);
-    const appearanceEmpty = !pluginRegistry.query(themes, applicationBinding).length && !pluginRegistry.query(layouts, applicationBinding).length;
+    const showThemes = !fixedLightTheme && pluginRegistry.query(themes, applicationBinding).length > 0;
+    const appearanceEmpty = !showThemes && !pluginRegistry.query(layouts, applicationBinding).length;
     const appTabs = allTabs.filter((tab) => tab.id !== "builtin:appearance" || !appearanceEmpty);
     const current = appTabs.find((tab) => tab.id === selection.tab) ?? appTabs[0];
     const activeId = current.id;
