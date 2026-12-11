@@ -46,10 +46,10 @@ const data = {
     resolution: options.resolution.toUpperCase(),
 };
 if (images[0]) {
-    data.first_frame_image = await utils.toPublicUrl(images[0]);
+    data.first_frame_image = await utils.toReferenceUrl(images[0], "data-url");
 }
 if (images[1]) {
-    data.last_frame_image = await utils.toPublicUrl(images[1]);
+    data.last_frame_image = await utils.toReferenceUrl(images[1], "data-url");
 }
 const created = await utils.request({
     method: "post",

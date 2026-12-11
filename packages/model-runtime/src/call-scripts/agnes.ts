@@ -128,7 +128,7 @@ const videos = [];
 const audios = [];
 for (const [sources, destination] of [[sourceImages, images], [sourceVideos, videos], [sourceAudios, audios]]) {
     for (const source of sources) {
-        destination.push(await utils.toPublicUrl(source));
+        destination.push(await utils.toReferenceUrl(source));
     }
 }
 const mode =

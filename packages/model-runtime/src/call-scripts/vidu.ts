@@ -41,7 +41,7 @@ const data = {
 if (images.length) {
     data.images = [];
     for (const image of images) {
-        data.images.push(await utils.toPublicUrl(image));
+        data.images.push(await utils.toReferenceUrl(image, "data-url"));
     }
 } else {
     data.aspect_ratio = options.ratio;

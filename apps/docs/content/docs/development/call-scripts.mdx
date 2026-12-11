@@ -77,7 +77,7 @@ async function main(params) {
 | `options` | `object` | 当前用途的生成设置，见下表；视频查询时为空 |
 | `utils` | `object` | 辅助方法，见「辅助方法」 |
 
-参考素材不会预先下载或转换。需要文件时调用 `await utils.toBlob(url)`，需要 Base64 时调用 `await utils.toDataUrl(url)`，服务只接受公网链接时调用 `await utils.toPublicUrl(url)`。
+参考素材不会预先下载或转换。需要文件时调用 `await utils.toBlob(url)`，需要 Base64 时调用 `await utils.toDataUrl(url)`，服务只接受公网链接时调用 `await utils.toReferenceUrl(url)`。
 
 ## 各用途的生成设置
 
@@ -133,6 +133,7 @@ async function main(params) {
 | `utils.sleep(ms)` | 可取消的等待 |
 | `utils.toBlob(source)` | URL、data URL、File 转 Blob |
 | `utils.toDataUrl(source)` | URL、Blob、File 转 data URL |
+| `utils.toReferenceUrl(source, encoding?)` | 公网链接原样返回；本地素材可指定 `data-url` 或 `base64`，省略格式时要求公开链接 |
 | `utils.toPublicUrl(source)` | 公网链接原样返回；其他素材上传到「设置 → 对象存储」配置的 S3 兼容存储，返回公开链接 |
 | `utils.markdownImages(text)` | 提取 Markdown 中的图片链接 |
 | `utils.markdownLinks(text)` | 提取 Markdown 中的普通链接 |

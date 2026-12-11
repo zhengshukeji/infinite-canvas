@@ -41,9 +41,9 @@ if (images.length) {
     if (images.length > 2 || options.mode === "reference") {
         throw new Error("SCRIPT_VIDEO_REFERENCES_UNSUPPORTED");
     }
-    data.image = await utils.toPublicUrl(images[0]);
+    data.image = await utils.toReferenceUrl(images[0], "base64");
     if (images[1]) {
-        data.image_tail = await utils.toPublicUrl(images[1]);
+        data.image_tail = await utils.toReferenceUrl(images[1], "base64");
     }
 }
 const created = await utils.request({

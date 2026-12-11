@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lexer, walkTokens } from "marked";
 import { builtinCallScripts } from "@infinite-canvas/model-runtime/call-scripts/builtin";
+import { createReferenceUrl } from "@infinite-canvas/model-runtime/script";
 import type { CallScript } from "@infinite-canvas/shared/models";
 
 // 只运行真实脚本 main；网络、流事件与素材转换使用固定样例，不需要账号。
@@ -14,6 +15,10 @@ const audioUrl = "https://cdn.example/audio.mp3";
 const imageData = "data:image/png;base64,AA==";
 const videoData = "data:video/mp4;base64,AA==";
 const audioData = "data:audio/wav;base64,AA==";
+const toDataUrl = async (source: string | Blob) => {
+    assert.ok([imageUrl, lastImageUrl, imageData, "blob:image", "blob:video", "blob:audio"].includes(String(source)), "未知素材输入");
+    return source === "blob:video" ? videoData : source === "blob:audio" ? audioData : imageData;
+};
 const imageBlob = new Blob(["image"], { type: "image/png" });
 const videoBlob = new Blob(["video"], { type: "video/mp4" });
 const audioBlob = new Blob(["audio"], { type: "audio/mpeg" });
@@ -103,14 +108,8 @@ async function checkCase(script: CallScript, sample: Case) {
                     assert.ok([imageUrl, lastImageUrl, videoUrl, audioUrl].includes(source), "未知参考素材");
                     return source === videoUrl ? videoBlob : source === audioUrl ? audioBlob : imageBlob;
                 },
-                toDataUrl: async (source: string) => {
-                    assert.ok([imageUrl, lastImageUrl, imageData, "blob:image", "blob:video", "blob:audio"].includes(source), "未知素材输入");
-                    return source === "blob:video" ? videoData : source === "blob:audio" ? audioData : imageData;
-                },
-                toPublicUrl: async (source: string) => {
-                    assert.ok([imageUrl, lastImageUrl, videoUrl, audioUrl].includes(source), "未知公开素材");
-                    return source;
-                },
+                toDataUrl,
+                toReferenceUrl: createReferenceUrl(toDataUrl),
                 markdownImages: (text: string) => {
                     const urls: string[] = [];
                     walkTokens(lexer(text), (token) => { if (token.type === "image") urls.push(token.href); });
@@ -540,14 +539,14 @@ const videoFixtures: VideoFixture[] = [
         id: "seedance-video",
         create: {
             name: "首尾帧角色、尺寸与任务 ID",
-            input: { images: [imageUrl, lastImageUrl] },
+            input: { images: ["blob:image", lastImageUrl] },
             steps: [{
                 method: "post", url: root + "/api/v3/contents/generations/tasks", headers: bearer,
                 data: {
                     model: "test-model",
                     content: [
                         { type: "text", text: "测试提示词" },
-                        { type: "image_url", image_url: { url: imageUrl }, role: "first_frame" },
+                        { type: "image_url", image_url: { url: imageData }, role: "first_frame" },
                         { type: "image_url", image_url: { url: lastImageUrl }, role: "last_frame" },
                     ],
                     duration: 6,
@@ -606,10 +605,10 @@ const videoFixtures: VideoFixture[] = [
         id: "vidu-video",
         create: {
             name: "Vidu 首尾帧请求与 Token 鉴权",
-            input: { images: [imageUrl, lastImageUrl] },
+            input: { images: ["blob:image", lastImageUrl] },
             steps: [{
                 method: "post", url: root + "/ent/v2/start-end2video", headers: { Authorization: "Token test-key" },
-                data: { model: "test-model", prompt: "测试提示词", duration: 6, resolution: "720p", images: [imageUrl, lastImageUrl] },
+                data: { model: "test-model", prompt: "测试提示词", duration: 6, resolution: "720p", images: [imageData, lastImageUrl] },
                 response: { task_id: "task-1", state: "created" },
             }],
             result: { id: "task-1" },
@@ -624,7 +623,7 @@ const videoFixtures: VideoFixture[] = [
         id: "hailuo-video",
         create: {
             name: "海螺首尾帧、分辨率及业务成功码",
-            input: { images: [imageUrl, lastImageUrl] },
+            input: { images: ["blob:image", lastImageUrl] },
             steps: [{
                 method: "post", url: root + "/v1/video_generation", headers: bearer,
                 data: {
@@ -632,7 +631,7 @@ const videoFixtures: VideoFixture[] = [
                     prompt: "测试提示词",
                     duration: 6,
                     resolution: "720P",
-                    first_frame_image: imageUrl,
+                    first_frame_image: imageData,
                     last_frame_image: lastImageUrl,
                 },
                 response: { task_id: "task-1", base_resp: { status_code: 0, status_msg: "success" } },
@@ -733,8 +732,8 @@ const wanModes = [
         parameters: { resolution: "720P", ratio: "16:9", duration: 6, watermark: false, audio: true },
     },
     {
-        model: "wan3.0-video", images: [imageUrl, lastImageUrl], service: "video-generation",
-        input: { prompt: "测试提示词", media: [{ type: "first_frame", url: imageUrl }, { type: "last_frame", url: lastImageUrl }] },
+        model: "wan3.0-video", images: ["blob:image", lastImageUrl], service: "video-generation",
+        input: { prompt: "测试提示词", media: [{ type: "first_frame", url: imageData }, { type: "last_frame", url: lastImageUrl }] },
         parameters: { resolution: "720P", ratio: "16:9", duration: 6, watermark: false, audio: true },
     },
     {
@@ -777,14 +776,27 @@ for (const input of [
     wan.cases.push({ name: "缺少模型要求的素材时阻止创建", input, steps: [], error: /SCRIPT_/ });
 }
 
+for (const [id, input] of [
+    ["wan-video", { model: "wan3.0-video", videos: ["blob:video"] }],
+    ["seedance-video", { videos: ["blob:video"] }],
+    ["agnes-video", { images: ["blob:image"] }],
+] satisfies [string, Input][]) {
+    fixtures.find((fixture) => fixture.id === id)!.cases.push({
+        name: "只接受链接的参考素材拒绝本地文件",
+        input,
+        steps: [],
+        error: /需要公开链接/,
+    });
+}
+
 const kling = fixtures.find((fixture) => fixture.id === "kling-video")!;
-for (const images of [[imageUrl], [imageUrl, lastImageUrl]]) {
+for (const images of [[imageUrl], ["blob:image", lastImageUrl]]) {
     kling.cases.push({
         name: "可灵有图片时自动图生，支持首尾帧",
         input: { images },
         steps: [{
             method: "post", url: root + "/v1/videos/image2video", headers: bearer,
-            data: { model_name: "test-model", prompt: "测试提示词", duration: "6", aspect_ratio: "16:9", image: imageUrl, ...(images.length === 2 ? { image_tail: lastImageUrl } : {}) },
+            data: { model_name: "test-model", prompt: "测试提示词", duration: "6", aspect_ratio: "16:9", image: images.length === 2 ? "AA==" : imageUrl, ...(images.length === 2 ? { image_tail: lastImageUrl } : {}) },
             response: { code: 0, data: { task_id: "task-1" } },
         }],
         result: { id: "image2video/task-1" },

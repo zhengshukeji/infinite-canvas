@@ -39,17 +39,17 @@ if (frames) {
     if (images.length > 2 || videos.length || audios.length) {
         throw new Error("SCRIPT_VIDEO_REFERENCES_UNSUPPORTED");
     }
-    input.first_frame_url = await utils.toPublicUrl(images[0]);
+    input.first_frame_url = await utils.toReferenceUrl(images[0], "data-url");
     if (images[1]) {
-        input.last_frame_url = await utils.toPublicUrl(images[1]);
+        input.last_frame_url = await utils.toReferenceUrl(images[1], "data-url");
     }
     parameters.duration = Number(options.seconds);
 } else if (speech) {
     if (images.length !== 1 || audios.length !== 1 || videos.length) {
         throw new Error("SCRIPT_IMAGE_AUDIO_REQUIRED");
     }
-    input.image_url = await utils.toPublicUrl(images[0]);
-    input.audio_url = await utils.toPublicUrl(audios[0]);
+    input.image_url = await utils.toReferenceUrl(images[0]);
+    input.audio_url = await utils.toReferenceUrl(audios[0]);
 } else if (media) {
     input.media = [];
     const referenceMode = model.includes("-r2v") || options.mode === "reference" ||
@@ -57,19 +57,19 @@ if (frames) {
     for (const [index, image] of images.entries()) {
         input.media.push({
             type: referenceMode ? "reference_image" : index === 0 ? "first_frame" : "last_frame",
-            url: await utils.toPublicUrl(image),
+            url: await utils.toReferenceUrl(image, "data-url"),
         });
     }
     for (const video of videos) {
         input.media.push({
             type: model.includes("2.7-i2v") ? "first_clip" : "reference_video",
-            url: await utils.toPublicUrl(video),
+            url: await utils.toReferenceUrl(video),
         });
     }
     for (const audio of audios) {
         input.media.push({
             type: model.includes("2.7-i2v") ? "driving_audio" : "reference_audio",
-            url: await utils.toPublicUrl(audio),
+            url: await utils.toReferenceUrl(audio),
         });
     }
     if (!input.media.length) {
@@ -84,7 +84,7 @@ if (frames) {
         throw new Error("SCRIPT_VIDEO_REFERENCES_UNSUPPORTED");
     }
     if (images.length) {
-        input.img_url = await utils.toPublicUrl(images[0]);
+        input.img_url = await utils.toReferenceUrl(images[0], "data-url");
     } else if (model.startsWith("wan2.7-t2v")) {
         parameters.ratio = options.ratio;
     } else {
@@ -95,7 +95,7 @@ if (frames) {
         delete parameters.resolution;
     }
     if (audios.length) {
-        input.audio_url = await utils.toPublicUrl(audios[0]);
+        input.audio_url = await utils.toReferenceUrl(audios[0]);
     }
     parameters.duration = Number(options.seconds);
 }

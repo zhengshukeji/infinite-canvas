@@ -199,7 +199,7 @@ export default {
 - text 的 params.prompt 是空字符串，不要使用；对话在 params.messages（[{ role, content }]，content 是字符串，或由 { type: "text", text } 与 { type: "image_url", image_url: { url } } 组成的数组），通常取最后一条 user 消息，或把整个 messages 转发给模型。
 - text 的 params.tools 存在时是画布聊天，需要返回 utils.runTextAgent(协议名, 设置) 的结果 {text, messages}，不能自己拼工具调用；不需要支持画布聊天时可忽略。
 - utils.onDelta(text) 传的是截至目前的完整文本，不是增量；流式时仍要 return 完整文本。
-- images、videos、audios 是原始链接数组，不会预先下载；需要文件或 Base64 时用 utils.toBlob / utils.toDataUrl，需要公网链接时用 utils.toPublicUrl。
+- images、videos、audios 是原始链接数组，不会预先下载；需要文件或 Base64 时用 utils.toBlob / utils.toDataUrl，需要公网链接时用 utils.toReferenceUrl，已有链接直接使用，支持本地编码时可传入 "data-url" 或 "base64"。
 - options 中未设置的字段为 undefined；video 查询任务时 options 为空。
 
 各用途的初始模板（脚本由应用调用 main(params)；注释列出了该用途可用的全部参数和 utils 方法，按所需用途写 source，不要保留 SCRIPT_NOT_IMPLEMENTED）：

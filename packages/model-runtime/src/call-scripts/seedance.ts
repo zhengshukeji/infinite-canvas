@@ -36,7 +36,7 @@ for (const [index, image] of images.entries()) {
         type: "image_url",
         image_url: {
             url: image.startsWith("asset:") ? image
-                : /^https?:/.test(image) ? await utils.toPublicUrl(image) : await utils.toDataUrl(image),
+                : await utils.toReferenceUrl(image, "data-url"),
         },
         role: referenceMode ? "reference_image" : index === 0 ? "first_frame" : "last_frame",
     });
@@ -45,7 +45,7 @@ for (const video of videos) {
     content.push({
         type: "video_url",
         video_url: {
-            url: video.startsWith("asset:") ? video : await utils.toPublicUrl(video),
+            url: video.startsWith("asset:") ? video : await utils.toReferenceUrl(video),
         },
         role: "reference_video",
     });
@@ -55,7 +55,7 @@ for (const audio of audios) {
         type: "audio_url",
         audio_url: {
             url: audio.startsWith("asset:") ? audio
-                : /^https?:/.test(audio) ? await utils.toPublicUrl(audio) : await utils.toDataUrl(audio),
+                : await utils.toReferenceUrl(audio, "data-url"),
         },
         role: "reference_audio",
     });

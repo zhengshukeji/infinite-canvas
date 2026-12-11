@@ -4,6 +4,7 @@ import type { ModelCapability } from "@infinite-canvas/shared/models";
 import type { ModelExecutionConfig } from "@infinite-canvas/shared/model-execution";
 import type { ModelCallUpstream } from "@infinite-canvas/shared/model-calls";
 import { ModelExecutionError } from "@infinite-canvas/shared/model-http";
+import { isPublicMediaUrl } from "./object-storage.js";
 
 type RequestOptions = { signal?: AbortSignal; onUpstream?: (entry: ModelCallUpstream) => void };
 
@@ -225,6 +226,16 @@ function createPoll(signal?: AbortSignal) {
     };
 }
 
+/** 保留公开链接，按上游协议编码本地素材，或提示提供链接。 */
+export function createReferenceUrl(toDataUrl: ScriptHost["toDataUrl"]) {
+    return async (source: string, encoding?: "data-url" | "base64") => {
+        if (isPublicMediaUrl(source)) return source;
+        if (!encoding) throw new ModelExecutionError("SCRIPT_REFERENCE_URL_REQUIRED");
+        const dataUrl = await toDataUrl(source);
+        return encoding === "base64" ? dataUrl.slice(dataUrl.indexOf(",") + 1) : dataUrl;
+    };
+}
+
 export async function runScript<T = unknown>(args: ScriptArgs, host: ScriptHost): Promise<T> {
     const { config, signal } = args;
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -256,6 +267,7 @@ export async function runScript<T = unknown>(args: ScriptArgs, host: ScriptHost)
             sleep: (ms: number) => sleep(ms, signal),
             toBlob: host.toBlob,
             toDataUrl: host.toDataUrl,
+            toReferenceUrl: createReferenceUrl(host.toDataUrl),
             toPublicUrl: host.toPublicUrl,
             markdownImages: async (source: string) => {
                 const { lexer, walkTokens } = await import("marked");
